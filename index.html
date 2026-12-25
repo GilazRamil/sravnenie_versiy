@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Сравнение версий спецификации (в.1 ↔ в.2)</title>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --accent: #2563eb;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --changed-row: #fff8db;
+      --changed-cell: #ffe066;
+      --added-row: #e0f2fe;
+      --deleted-row: #fee2e2;
+      --renum-badge: #ede9fe;
+      --renum-text: #5b21b6;
+      --input-bg: #f8fafc;
+      --header-row: #f1f5f9;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --accent: #60a5fa;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      --changed-row: rgba(255, 192, 0, 0.16);
+      --changed-cell: rgba(255, 192, 0, 0.38);
+      --added-row: rgba(56, 189, 248, 0.18);
+      --deleted-row: rgba(248, 113, 113, 0.18);
+      --renum-badge: rgba(139, 92, 246, 0.25);
+      --renum-text: #ddd6fe;
+      --input-bg: #0f172a;
+      --header-row: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .app-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1e3a8a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .app-title h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .app-title p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      color: #fff;
+    }
+    button.btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+    button.btn-success:hover:not(:disabled) {
+      background: #047857;
+      color: #fff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .upload-card {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      background: var(--card);
+      transition: 0.2s;
+    }
+    .upload-card.dragover {
+      border-color: var(--accent);
+      background: rgba(37, 99, 235, 0.05);
+    }
+    .upload-card.loaded {
+      border-style: solid;
+      border-color: #10b981;
+    }
+
+    .upload-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .upload-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.ok {
+      background: rgba(16, 185, 129, 0.14);
+      color: #059669;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      background: var(--input-bg);
+      margin-bottom: 12px;
+    }
+    .dropzone:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .file-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .file-meta b { color: var(--text); }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .field input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .preview-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      max-height: 185px;
+    }
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .preview-table th, .preview-table td {
+      border: 1px solid var(--border);
+      padding: 4px 6px;
+      text-align: left;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preview-table th {
+      background: var(--header-row);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 960px) {
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .stat-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--input-bg);
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: left;
+    }
+    .stat-card:hover {
+      border-color: var(--accent);
+    }
+    .stat-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+      background: var(--card);
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      flex: 1 1 280px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Без внутреннего вертикального скролла — только горизонтальный */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+    table.diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.diff-table th, table.diff-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+    table.diff-table th {
+      background: var(--header-row);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tr.status-changed td { background: var(--changed-row); }
+    tr.status-changed td.cell-diff {
+      background: var(--changed-cell);
+      font-weight: 600;
+    }
+    tr.status-added td { background: var(--added-row); }
+    tr.status-deleted td { background: var(--deleted-row); }
+
+    .old-val {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-decoration: line-through;
+      margin-bottom: 2px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .tag-changed { background: #ffc000; color: #000; }
+    .tag-added { background: #bae6fd; color: #0c4a6e; }
+    .tag-deleted { background: #fecaca; color: #7f1d1d; }
+    .tag-same { background: var(--input-bg); color: var(--muted); border: 1px solid var(--border); }
+    .tag-renum { background: var(--renum-badge); color: var(--renum-text); margin-left: 4px; }
+
+    .download-status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: 0.2s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      padding-bottom: 20px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header-top">
+        <div class="app-icon">⇄</div>
+        <div class="app-title">
+          <h1>Сравнение версий спецификации: в.1 ↔ в.2</h1>
+          <p>Сопоставление по Код МДМ (столбец D) с учётом дубликатов и перенумерации • Строгое сравнение G–N • Все вычисления локально в браузере</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="btn-success" id="btnDownloadV2" disabled>⬇ Скачать в.2 с подсветкой (.xlsx)</button>
+        <button type="button" id="btnDownloadSummary" disabled>📊 Сводный отчёт (.xlsx)</button>
+        <button type="button" id="btnDownloadCsv" disabled>📄 Экспорт CSV</button>
+        <button type="button" id="btnCopyChanges" disabled>📋 Скопировать изменения</button>
+        <button type="button" id="btnTheme">🌙 Тёмная тема</button>
+        <span class="download-status" id="downloadStatus"></span>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 18px;">
+      <!-- File 1 -->
+      <div class="upload-card" id="card1">
+        <div class="upload-head">
+          <h2>1. Версия 1 (базовая — в.1.xlsx)</h2>
+          <span class="badge" id="badge1">Ожидание файла</span>
+        </div>
+        <input type="file" id="input1" accept=".xlsx" class="hidden" />
+        <div class="dropzone" id="drop1">
+          Перетащите файл <b>в.1.xlsx</b> сюда или <b>нажмите для выбора</b>
+        </div>
+        <div class="file-meta" id="meta1">Файл не загружен</div>
+        <div class="settings-row">
+          <div class="field">
+            <label>Лист</label>
+            <input type="text" id="sheet1" value="Лист1" />
+          </div>
+          <div class="field">
+            <label>Шапка (строка)</label>
+            <input type="number" id="header1" value="1" min="1" />
+          </div>
+          <div class="field">
+            <label>Поз. (столбец)</label>
+            <input type="text" id="colPos1" value="A" />
+          </div>
+          <div class="field">
+            <label>Код МДМ</label>
+            <input type="text" id="colMdm1" value="D" />
+          </div>
+        </div>
+        <div class="preview-wrap" id="preview1"></div>
+      </div>
+
+      <!-- File 2 -->
+      <div class="upload-card" id="card2">
+        <div class="upload-head">
+          <h2>2. Версия 2 (новая — в.2.xlsx)</h2>
+          <span class="badge" id="badge2">Ожидание файла</span>
+        </div>
+        <input type="file" id="input2" accept=".xlsx" class="hidden" />
+        <div class="dropzone" id="drop2">
+          Перетащите файл <b>в.2.xlsx</b> сюда или <b>нажмите для выбора</b>
+        </div>
+        <div class="file-meta" id="meta2">Файл не загружен</div>
+        <div class="settings-row">
+          <div class="field">
+            <label>Лист</label>
+            <input type="text" id="sheet2" value="Лист1" />
+          </div>
+          <div class="field">
+            <label>Шапка (строка)</label>
+            <input type="number" id="header2" value="1" min="1" />
+          </div>
+          <div class="field">
+            <label>Поз. (столбец)</label>
+            <input type="text" id="colPos2" value="A" />
+          </div>
+          <div class="field">
+            <label>Код МДМ</label>
+            <input type="text" id="colMdm2" value="D" />
+          </div>
+        </div>
+        <div class="preview-wrap" id="preview2"></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="resultsCard">
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <div class="tabs" id="tabsBar">
+        <button type="button" class="tab-btn active" data-tab="all">Все строки</button>
+        <button type="button" class="tab-btn" data-tab="changed">Изменено</button>
+        <button type="button" class="tab-btn" data-tab="added">Добавлено</button>
+        <button type="button" class="tab-btn" data-tab="deleted">Удалено</button>
+        <button type="button" class="tab-btn" data-tab="renumbered">Перенумеровано</button>
+      </div>
+
+      <div class="filters-bar">
+        <input type="text" class="search-input" id="searchInput" placeholder="🔍 Поиск по Поз., Код МДМ, наименованию или тексту разницы..." />
+        <label class="check-label">
+          <input type="checkbox" id="chkHideSame" />
+          Скрыть строки без изменений
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="chkShowDelta" checked />
+          Показать дельту для чисел (G, M)
+        </label>
+        <span class="badge" id="shownCount">Показано: 0</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="diff-table">
+          <thead>
+            <tr>
+              <th>Статус</th>
+              <th>Поз.</th>
+              <th>Наименование (B)</th>
+              <th>Код МДМ (D)</th>
+              <th>G: Кол-во</th>
+              <th>H: Масса 1 ед.</th>
+              <th>I: Наим. кода заказа</th>
+              <th>J: Код ресурса (ФГИС)</th>
+              <th>K: Ед. изм. (ФГИС)</th>
+              <th>L: Коэф. перевода</th>
+              <th>M: Кол-во с Кпер.</th>
+              <th>N: Примечание</th>
+              <th>O: Изменения (в.1 → в.2)</th>
+            </tr>
+          </thead>
+          <tbody id="diffBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      Сравнение версий спецификации (в.1 ↔ в.2) • Все данные обрабатываются локально в браузере
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // showDelta: false для L (Коэф. Перевода), чтобы не показывать (±дельта)
+    const COMPARE_COLS = [
+      { idx: 7, letter: 'G', label: 'Количество', numeric: true, showDelta: true },
+      { idx: 8, letter: 'H', label: 'Масса 1 ед., кг.', numeric: false, showDelta: false },
+      { idx: 9, letter: 'I', label: 'Наименование кода заказа', numeric: false, showDelta: false },
+      { idx: 10, letter: 'J', label: 'Код ресурса (ФГИС)', numeric: false, showDelta: false },
+      { idx: 11, letter: 'K', label: 'Ед. измерения (ФГИС)', numeric: false, showDelta: false },
+      { idx: 12, letter: 'L', label: 'Коэф. Перевода', numeric: true, showDelta: false },
+      { idx: 13, letter: 'M', label: 'Кол-во с Кпер.', numeric: true, showDelta: true },
+      { idx: 14, letter: 'N', label: 'Примечание', numeric: false, showDelta: false }
+    ];
+
+    const state = {
+      wb1: null,
+      wb2: null,
+      buffer2: null,
+      fileName1: '',
+      fileName2: '',
+      parsed1: null,
+      parsed2: null,
+      results: [],
+      deletedRows: [],
+      activeTab: 'all'
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function setDownloadStatus(msg) {
+      const el = $('downloadStatus');
+      if (el) el.textContent = msg || '';
+    }
+
+    function colLetterToIndex(letter) {
+      const s = String(letter || '').trim().toUpperCase();
+      if (!s) return 1;
+      let idx = 0;
+      for (let i = 0; i < s.length; i++) {
+        idx = idx * 26 + (s.charCodeAt(i) - 64);
+      }
+      return idx;
+    }
+
+    function unwrapCellValue(val) {
+      if (val === null || val === undefined) return '';
+      if (typeof val === 'object') {
+        if ('result' in val && val.result !== undefined && val.result !== null) {
+          return val.result;
+        }
+        if (Array.isArray(val.richText)) {
+          return val.richText.map(t => t.text || '').join('');
+        }
+        if ('text' in val && val.text !== undefined) {
+          return val.text;
+        }
+        if (val instanceof Date) {
+          return val.toISOString().slice(0, 10);
+        }
+        if ('error' in val) {
+          return String(val.error);
+        }
+        return '';
+      }
+      return val;
+    }
+
+    function normalizeDisplay(raw) {
+      const v = unwrapCellValue(raw);
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'number') {
+        if (!Number.isFinite(v)) return String(v);
+        return String(v);
+      }
+      return String(v).trim();
+    }
+
+    function parseStrictNumber(val) {
+      const s = normalizeDisplay(val).replace(/\s+/g, '').replace(',', '.');
+      if (s === '' || s === '-') return null;
+      if (!/^-?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(s)) return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function strictEqual(aRaw, bRaw) {
+      return normalizeDisplay(aRaw) === normalizeDisplay(bRaw);
+    }
+
+    function formatDelta(aRaw, bRaw) {
+      const na = parseStrictNumber(aRaw);
+      const nb = parseStrictNumber(bRaw);
+      if (na === null || nb === null) return '';
+      const diff = Number((nb - na).toPrecision(12));
+      if (diff === 0) return '';
+      return diff > 0 ? `+${diff}` : `${diff}`;
+    }
+
+    function getSheet(wb, name) {
+      if (!wb) return null;
+      const trimmed = String(name || '').trim();
+      if (trimmed) {
+        const found = wb.worksheets.find(ws => ws.name.trim().toLowerCase() === trimmed.toLowerCase());
+        if (found) return found;
+      }
+      return wb.worksheets.find(ws => ws.name.trim().toLowerCase() === 'лист1') || wb.worksheets[0] || null;
+    }
+
+    function parseWorksheet(wb, sheetName, headerRowNum, colPosLetter, colMdmLetter) {
+      const ws = getSheet(wb, sheetName);
+      if (!ws) return { sheetName: '—', rows: [], skipped: 0, preview: [] };
+
+      const headerRow = Math.max(1, parseInt(headerRowNum, 10) || 1);
+      const posIdx = colLetterToIndex(colPosLetter);
+      const mdmIdx = colLetterToIndex(colMdmLetter);
+
+      const rows = [];
+      let skipped = 0;
+      const preview = [];
+
+      for (let r = 1; r <= Math.min(ws.rowCount, headerRow + 5); r++) {
+        const row = ws.getRow(r);
+        const vals = [];
+        for (let c = 1; c <= 14; c++) {
+          vals.push(normalizeDisplay(row.getCell(c).value));
+        }
+        preview.push({ rowNum: r, vals });
+      }
+
+      for (let r = headerRow + 1; r <= ws.rowCount; r++) {
+        const row = ws.getRow(r);
+        const mdm = normalizeDisplay(row.getCell(mdmIdx).value);
+        if (!mdm) {
+          const hasAny = normalizeDisplay(row.getCell(2).value) || normalizeDisplay(row.getCell(1).value);
+          if (hasAny) skipped++;
+          continue;
+        }
+        const pos = normalizeDisplay(row.getCell(posIdx).value);
+        const name = normalizeDisplay(row.getCell(2).value);
+        const cells = {};
+        COMPARE_COLS.forEach(col => {
+          cells[col.letter] = normalizeDisplay(row.getCell(col.idx).value);
+        });
+        rows.push({ rowNum: r, pos, name, mdm, cells });
+      }
+
+      return { sheetName: ws.name, headerRow, rows, skipped, preview };
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderPreview(containerId, parsed) {
+      const el = $(containerId);
+      if (!parsed || !parsed.preview.length) {
+        el.innerHTML = '';
+        return;
+      }
+      const cols = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N'];
+      let html = '<table class="preview-table"><thead><tr><th>#</th>' +
+        cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+      parsed.preview.forEach(p => {
+        html += `<tr><td>${p.rowNum}</td>` +
+          p.vals.map(v => `<td title="${escapeHtml(v)}">${escapeHtml(v)}</td>`).join('') +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    async function handleFileLoad(num, file) {
+      if (!file) return;
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(buffer);
+
+        if (num === 1) {
+          state.wb1 = wb;
+          state.fileName1 = file.name;
+          $('card1').classList.add('loaded');
+          $('badge1').textContent = 'Загружен';
+          $('badge1').classList.add('ok');
+        } else {
+          state.wb2 = wb;
+          state.buffer2 = buffer;
+          state.fileName2 = file.name;
+          $('card2').classList.add('loaded');
+          $('badge2').textContent = 'Загружен';
+          $('badge2').classList.add('ok');
+        }
+
+        const ws = getSheet(wb, $(`sheet${num}`).value);
+        if (ws) $(`sheet${num}`).value = ws.name;
+
+        reparseFile(num);
+        if (state.wb1 && state.wb2) {
+          runComparison();
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка чтения файла .xlsx');
+      }
+    }
+
+    function reparseFile(num) {
+      const wb = num === 1 ? state.wb1 : state.wb2;
+      if (!wb) return;
+      const parsed = parseWorksheet(
+        wb,
+        $(`sheet${num}`).value,
+        $(`header${num}`).value,
+        $(`colPos${num}`).value,
+        $(`colMdm${num}`).value
+      );
+      if (num === 1) state.parsed1 = parsed;
+      else state.parsed2 = parsed;
+
+      const fname = num === 1 ? state.fileName1 : state.fileName2;
+      $(`meta${num}`).innerHTML =
+        `Файл: <b>${escapeHtml(fname)}</b> • Лист: <b>${escapeHtml(parsed.sheetName)}</b> • Строк с Код МДМ: <b>${parsed.rows.length}</b> • Пропущено разделов: <b>${parsed.skipped}</b>`;
+      renderPreview(`preview${num}`, parsed);
+    }
+
+    function buildDiffText(diffs, showDelta, renumbered, oldPos, newPos) {
+      const parts = [];
+      if (renumbered) {
+        parts.push(`Перенумерация поз.: ${oldPos} → ${newPos}`);
+      }
+      diffs.forEach(d => {
+        const deltaStr = (showDelta && d.showDelta && d.delta) ? ` (${d.delta})` : '';
+        const oldVal = d.oldVal === '' ? 'пусто' : d.oldVal;
+        const newVal = d.newVal === '' ? 'пусто' : d.newVal;
+        parts.push(`${d.label}: ${oldVal} → ${newVal}${deltaStr}`);
+      });
+      return parts.join('; ');
+    }
+
+    function runComparison() {
+      if (!state.parsed1 || !state.parsed2) return;
+      const list1 = state.parsed1.rows;
+      const list2 = state.parsed2.rows;
+
+      const used1 = new Set();
+      const used2 = new Set();
+      const matchMap = new Map();
+
+      // Проход 1: точная пара Код МДМ + Поз. (по порядку вхождения)
+      const byMdmPos1 = new Map();
+      list1.forEach((r, i) => {
+        const key = `${r.mdm}||${r.pos}`;
+        if (!byMdmPos1.has(key)) byMdmPos1.set(key, []);
+        byMdmPos1.get(key).push(i);
+      });
+      list2.forEach((r, j) => {
+        const key = `${r.mdm}||${r.pos}`;
+        const queue = byMdmPos1.get(key);
+        if (queue && queue.length) {
+          const i = queue.shift();
+          used1.add(i);
+          used2.add(j);
+          matchMap.set(j, i);
+        }
+      });
+
+      // Проход 2: оставшиеся по Код МДМ (по порядку вхождения — покрывает перенумерацию)
+      const byMdm1 = new Map();
+      list1.forEach((r, i) => {
+        if (used1.has(i)) return;
+        if (!byMdm1.has(r.mdm)) byMdm1.set(r.mdm, []);
+        byMdm1.get(r.mdm).push(i);
+      });
+      list2.forEach((r, j) => {
+        if (used2.has(j)) return;
+        const queue = byMdm1.get(r.mdm);
+        if (queue && queue.length) {
+          const i = queue.shift();
+          used1.add(i);
+          used2.add(j);
+          matchMap.set(j, i);
+        }
+      });
+
+      const results = [];
+      list2.forEach((r2, j) => {
+        if (!matchMap.has(j)) {
+          results.push({
+            status: 'added',
+            renumbered: false,
+            rowNum: r2.rowNum,
+            pos: r2.pos,
+            oldPos: '',
+            name: r2.name,
+            mdm: r2.mdm,
+            cells: r2.cells,
+            oldCells: null,
+            diffs: []
+          });
+          return;
+        }
+        const r1 = list1[matchMap.get(j)];
+        const diffs = [];
+        COMPARE_COLS.forEach(col => {
+          const v1 = r1.cells[col.letter];
+          const v2 = r2.cells[col.letter];
+          if (!strictEqual(v1, v2)) {
+            diffs.push({
+              letter: col.letter,
+              label: col.label,
+              oldVal: v1,
+              newVal: v2,
+              showDelta: col.showDelta,
+              delta: (col.numeric && col.showDelta) ? formatDelta(v1, v2) : ''
+            });
+          }
+        });
+        const renumbered = r1.pos !== r2.pos;
+        results.push({
+          status: diffs.length > 0 ? 'changed' : 'same',
+          renumbered,
+          rowNum: r2.rowNum,
+          pos: r2.pos,
+          oldPos: r1.pos,
+          name: r2.name,
+          mdm: r2.mdm,
+          cells: r2.cells,
+          oldCells: r1.cells,
+          diffs
+        });
+      });
+
+      const deletedRows = [];
+      list1.forEach((r1, i) => {
+        if (!used1.has(i)) {
+          deletedRows.push({
+            status: 'deleted',
+            renumbered: false,
+            rowNum: r1.rowNum,
+            pos: r1.pos,
+            oldPos: r1.pos,
+            name: r1.name,
+            mdm: r1.mdm,
+            cells: r1.cells,
+            oldCells: r1.cells,
+            diffs: []
+          });
+        }
+      });
+
+      state.results = results;
+      state.deletedRows = deletedRows;
+
+      $('btnDownloadV2').disabled = false;
+      $('btnDownloadSummary').disabled = false;
+      $('btnDownloadCsv').disabled = false;
+      $('btnCopyChanges').disabled = false;
+      $('resultsCard').classList.remove('hidden');
+
+      renderStats();
+      renderTable();
+      showToast('Сравнение выполнено');
+    }
+
+    function renderStats() {
+      const total = state.results.length;
+      const changed = state.results.filter(r => r.status === 'changed').length;
+      const added = state.results.filter(r => r.status === 'added').length;
+      const deleted = state.deletedRows.length;
+      const renumbered = state.results.filter(r => r.renumbered).length;
+      const same = state.results.filter(r => r.status === 'same').length;
+
+      const items = [
+        { tab: 'all', label: 'Всего в в.2', val: total },
+        { tab: 'changed', label: 'Изменено (G–N)', val: changed },
+        { tab: 'added', label: 'Добавлено в в.2', val: added },
+        { tab: 'deleted', label: 'Удалено из в.1', val: deleted },
+        { tab: 'renumbered', label: 'Перенумеровано', val: renumbered },
+        { tab: 'all_same', label: 'Без изменений', val: same }
+      ];
+
+      $('statsGrid').innerHTML = items.map(it =>
+        `<div class="stat-card ${state.activeTab === it.tab ? 'active' : ''}" data-stat-tab="${it.tab}">
+          <div class="stat-label">${it.label}</div>
+          <div class="stat-val">${it.val}</div>
+        </div>`
+      ).join('');
+
+      document.querySelectorAll('[data-stat-tab]').forEach(el => {
+        el.addEventListener('click', () => {
+          const t = el.getAttribute('data-stat-tab');
+          state.activeTab = t === 'all_same' ? 'all' : t;
+          if (t === 'all_same') $('chkHideSame').checked = false;
+          updateTabButtons();
+          renderStats();
+          renderTable();
+        });
+      });
+    }
+
+    function updateTabButtons() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === state.activeTab);
+      });
+    }
+
+    function getRowDescription(item, showDelta) {
+      if (item.status === 'added') return 'Новая позиция (добавлена в в.2)';
+      if (item.status === 'deleted') return 'Удалена в в.2';
+      return buildDiffText(item.diffs, showDelta, item.renumbered, item.oldPos, item.pos);
+    }
+
+    function renderTable() {
+      const tbody = $('diffBody');
+      const query = $('searchInput').value.trim().toLowerCase();
+      const hideSame = $('chkHideSame').checked;
+      const showDelta = $('chkShowDelta').checked;
+
+      let source = [];
+      if (state.activeTab === 'deleted') source = state.deletedRows;
+      else if (state.activeTab === 'changed') source = state.results.filter(r => r.status === 'changed');
+      else if (state.activeTab === 'added') source = state.results.filter(r => r.status === 'added');
+      else if (state.activeTab === 'renumbered') source = state.results.filter(r => r.renumbered);
+      else source = state.results;
+
+      const filtered = source.filter(item => {
+        if (hideSame && item.status === 'same' && !item.renumbered) return false;
+        if (!query) return true;
+        const desc = getRowDescription(item, showDelta);
+        const hay = `${item.pos} ${item.mdm} ${item.name} ${desc}`.toLowerCase();
+        return hay.includes(query);
+      });
+
+      $('shownCount').textContent = `Показано: ${filtered.length}`;
+
+      const frag = document.createDocumentFragment();
+      filtered.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = `status-${item.status}`;
+
+        const diffMap = new Map(item.diffs.map(d => [d.letter, d]));
+        let statusTag = '';
+        if (item.status === 'changed') statusTag = '<span class="tag tag-changed">Изменено</span>';
+        else if (item.status === 'added') statusTag = '<span class="tag tag-added">Добавлено</span>';
+        else if (item.status === 'deleted') statusTag = '<span class="tag tag-deleted">Удалено</span>';
+        else statusTag = '<span class="tag tag-same">Без изменений</span>';
+        if (item.renumbered) statusTag += '<span class="tag tag-renum">Перенум.</span>';
+
+        const desc = getRowDescription(item, showDelta);
+
+        let html = `
+          <td>${statusTag}</td>
+          <td>${item.renumbered ? `<span class="old-val">${escapeHtml(item.oldPos)}</span>` : ''}${escapeHtml(item.pos)}</td>
+          <td>${escapeHtml(item.name)}</td>
+          <td><b>${escapeHtml(item.mdm)}</b></td>
+        `;
+
+        COMPARE_COLS.forEach(col => {
+          const d = diffMap.get(col.letter);
+          const val = item.cells[col.letter];
+          if (d) {
+            html += `<td class="cell-diff"><span class="old-val">${escapeHtml(d.oldVal || 'пусто')}</span>${escapeHtml(d.newVal || 'пусто')}</td>`;
+          } else {
+            html += `<td>${escapeHtml(val)}</td>`;
+          }
+        });
+
+        html += `<td style="min-width:260px;">${escapeHtml(desc)}</td>`;
+        tr.innerHTML = html;
+        frag.appendChild(tr);
+      });
+
+      tbody.innerHTML = '';
+      tbody.appendChild(frag);
+    }
+
+    function deepCloneStyle(style) {
+      if (!style) return {};
+      try {
+        return JSON.parse(JSON.stringify(style));
+      } catch {
+        return Object.assign({}, style);
+      }
+    }
+
+    // Безопасное скачивание без закрытия/перезагрузки страницы
+    function safeDownloadBlob(blob, filename) {
+      try {
+        if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+          window.navigator.msSaveOrOpenBlob(blob, filename);
+          setDownloadStatus(`Сохранено: ${filename}`);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        const evt = new MouseEvent('click', { view: window, bubbles: false, cancelable: true });
+        a.dispatchEvent(evt);
+        setTimeout(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 5000);
+        setDownloadStatus(`Файл готов: ${filename}`);
+      } catch (err) {
+        console.error(err);
+        setDownloadStatus('Браузер заблокировал скачивание файла');
+        showToast('Не удалось сохранить файл (проверьте настройки браузера)');
+      }
+    }
+
+    function addDetailSheet(wb, title, items, fillArgb) {
+      const existing = wb.getWorksheet(title);
+      if (existing) wb.removeWorksheet(existing.id);
+
+      const ws = wb.addWorksheet(title);
+      const headers = [
+        'Поз.', 'Наименование', 'Код МДМ',
+        'G: Количество', 'H: Масса 1 ед., кг.', 'I: Наименование кода заказа',
+        'J: Код ресурса (ФГИС)', 'K: Ед. измерения (ФГИС)',
+        'L: Коэф. Перевода', 'M: Кол-во с Кпер.', 'N: Примечание',
+        'Комментарий'
+      ];
+      const hRow = ws.addRow(headers);
+      hRow.font = { bold: true };
+      hRow.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
+      hRow.eachCell(cell => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        cell.border = {
+          top: { style: 'thin' }, left: { style: 'thin' },
+          bottom: { style: 'thin' }, right: { style: 'thin' }
+        };
+      });
+
+      items.forEach(item => {
+        const row = ws.addRow([
+          item.pos, item.name, item.mdm,
+          ...COMPARE_COLS.map(c => item.cells[c.letter]),
+          title === 'Добавлено' ? 'Новая позиция (добавлена в в.2)' : 'Удалена в в.2 (была в в.1)'
+        ]);
+        row.eachCell(cell => {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
+          cell.border = {
+            top: { style: 'thin' }, left: { style: 'thin' },
+            bottom: { style: 'thin' }, right: { style: 'thin' }
+          };
+          cell.alignment = { wrapText: true, vertical: 'middle' };
+        });
+      });
+
+      const widths = [10, 42, 14, 14, 15, 36, 20, 14, 16, 16, 24, 34];
+      widths.forEach((w, i) => {
+        ws.getColumn(i + 1).width = w;
+      });
+    }
+
+    async function exportHighlightedV2(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      if (!state.buffer2 || !state.parsed2) return;
+
+      try {
+        setDownloadStatus('Формирование в.2...');
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(state.buffer2.slice(0));
+        const ws = getSheet(wb, $('sheet2').value);
+        if (!ws) {
+          showToast('Не найден целевой лист в в.2');
+          return;
+        }
+
+        const headerRow = state.parsed2.headerRow;
+        const showDelta = $('chkShowDelta').checked;
+        const byRow = new Map(state.results.map(r => [r.rowNum, r]));
+
+        const hCell = ws.getRow(headerRow).getCell(15);
+        hCell.style = deepCloneStyle(ws.getRow(headerRow).getCell(14).style);
+        hCell.value = 'Изменения (в.1 → в.2)';
+        hCell.alignment = Object.assign({}, hCell.alignment || {}, { wrapText: true, vertical: 'middle', horizontal: 'center' });
+        ws.getColumn(15).width = 55;
+
+        const FILL_CHANGED = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFC000' } };
+        const FILL_ADDED = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBDD7EE' } };
+
+        byRow.forEach((item, rowNum) => {
+          const row = ws.getRow(rowNum);
+          const desc = getRowDescription(item, showDelta);
+          if (item.status === 'changed' || item.status === 'added') {
+            const targetFill = item.status === 'changed' ? FILL_CHANGED : FILL_ADDED;
+            for (let c = 1; c <= 14; c++) {
+              const cell = row.getCell(c);
+              const cloned = deepCloneStyle(cell.style);
+              cloned.fill = deepCloneStyle(targetFill);
+              cell.style = cloned;
+            }
+          }
+          if (desc) {
+            const oCell = row.getCell(15);
+            const oStyle = deepCloneStyle(row.getCell(14).style);
+            oStyle.fill = item.status === 'changed'
+              ? deepCloneStyle(FILL_CHANGED)
+              : item.status === 'added'
+                ? deepCloneStyle(FILL_ADDED)
+                : oStyle.fill;
+            oStyle.alignment = { wrapText: true, vertical: 'middle', horizontal: 'left' };
+            oCell.style = oStyle;
+            oCell.value = desc;
+
+            const lines = desc.split('\n').reduce((acc, part) => acc + Math.max(1, Math.ceil(part.length / 52)), 0);
+            row.height = Math.max(row.height || 18, lines * 14.5 + 8);
+          }
+        });
+
+        // Добавляем отдельные вкладки «Добавлено» и «Удалено»
+        const addedItems = state.results.filter(r => r.status === 'added');
+        addDetailSheet(wb, 'Добавлено', addedItems, 'FFBDD7EE');
+        addDetailSheet(wb, 'Удалено', state.deletedRows, 'FFFECACA');
+
+        const outBuffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([outBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const baseName = state.fileName2.replace(/\.xlsx$/i, '') || 'в.2';
+        safeDownloadBlob(blob, `${baseName}_с_подсветкой.xlsx`);
+        showToast('Файл в.2 с подсветкой и вкладками скачан');
+      } catch (err) {
+        console.error(err);
+        setDownloadStatus('Ошибка при формировании в.2.xlsx');
+        showToast('Ошибка при формировании в.2.xlsx');
+      }
+    }
+
+    async function exportSummary(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const wb = new ExcelJS.Workbook();
+      const showDelta = $('chkShowDelta').checked;
+
+      const addSheet = (title, items) => {
+        const ws = wb.addWorksheet(title);
+        ws.addRow(['Статус', 'Поз.', 'Наименование', 'Код МДМ', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'Изменения (в.1 → в.2)']);
+        ws.getRow(1).font = { bold: true };
+        items.forEach(item => {
+          const st = item.status === 'changed' ? 'Изменено'
+            : item.status === 'added' ? 'Добавлено'
+              : item.status === 'deleted' ? 'Удалено' : 'Без изменений';
+          ws.addRow([
+            st, item.pos, item.name, item.mdm,
+            ...COMPARE_COLS.map(c => item.cells[c.letter]),
+            getRowDescription(item, showDelta)
+          ]);
+        });
+        ws.columns.forEach((col, i) => {
+          col.width = i === 12 ? 55 : i === 2 ? 36 : 16;
+        });
+      };
+
+      addSheet('Изменённые', state.results.filter(r => r.status === 'changed'));
+      addSheet('Добавленные', state.results.filter(r => r.status === 'added'));
+      addSheet('Удалённые', state.deletedRows);
+
+      const outBuffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([outBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      safeDownloadBlob(blob, 'Сводка_изменений_в1_в2.xlsx');
+      showToast('Сводный отчёт скачан');
+    }
+
+    function exportCsv(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const showDelta = $('chkShowDelta').checked;
+      const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
+      const header = ['Статус', 'Поз.', 'Наименование', 'Код МДМ', 'Изменения (в.1 → в.2)'].map(esc).join(';');
+      const all = [...state.results.filter(r => r.status !== 'same' || r.renumbered), ...state.deletedRows];
+      const lines = all.map(item => {
+        const st = item.status === 'changed' ? 'Изменено'
+          : item.status === 'added' ? 'Добавлено'
+            : item.status === 'deleted' ? 'Удалено' : 'Перенумеровано';
+        return [st, item.pos, item.name, item.mdm, getRowDescription(item, showDelta)].map(esc).join(';');
+      });
+      const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      safeDownloadBlob(blob, 'Изменения_в1_в2.csv');
+      showToast('CSV файл скачан');
+    }
+
+    async function copyChanges(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const showDelta = $('chkShowDelta').checked;
+      const all = [...state.results.filter(r => r.status !== 'same' || r.renumbered), ...state.deletedRows];
+      const text = all.map(item => `Поз. ${item.pos} | МДМ ${item.mdm} | ${item.name} — ${getRowDescription(item, showDelta)}`).join('\n');
+      try {
+        await navigator.clipboard.writeText(text || 'Изменений нет');
+        showToast(`Скопировано строк: ${all.length}`);
+      } catch {
+        showToast('Не удалось скопировать в буфер');
+      }
+    }
+
+    // Привязка событий
+    [1, 2].forEach(num => {
+      const drop = $(`drop${num}`);
+      const card = $(`card${num}`);
+      const input = $(`input${num}`);
+      drop.addEventListener('click', () => input.click());
+      input.addEventListener('change', e => handleFileLoad(num, e.target.files[0]));
+
+      ['dragover', 'dragenter'].forEach(ev => {
+        card.addEventListener(ev, e => {
+          e.preventDefault();
+          card.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(ev => {
+        card.addEventListener(ev, e => {
+          e.preventDefault();
+          card.classList.remove('dragover');
+        });
+      });
+      card.addEventListener('drop', e => {
+        const f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleFileLoad(num, f);
+      });
+
+      [`sheet${num}`, `header${num}`, `colPos${num}`, `colMdm${num}`].forEach(id => {
+        $(id).addEventListener('change', () => {
+          reparseFile(num);
+          if (state.wb1 && state.wb2) runComparison();
+        });
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.getAttribute('data-tab');
+        updateTabButtons();
+        renderStats();
+        renderTable();
+      });
+    });
+
+    $('searchInput').addEventListener('input', renderTable);
+    $('chkHideSame').addEventListener('change', renderTable);
+    $('chkShowDelta').addEventListener('change', renderTable);
+
+    $('btnDownloadV2').addEventListener('click', exportHighlightedV2);
+    $('btnDownloadSummary').addEventListener('click', exportSummary);
+    $('btnDownloadCsv').addEventListener('click', exportCsv);
+    $('btnCopyChanges').addEventListener('click', copyChanges);
+
+    $('btnTheme').addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      $('btnTheme').textContent = document.body.classList.contains('dark') ? '☀️ Светлая тема' : '🌙 Тёмная тема';
+    });
+  </script>
+</body>
+</html>
