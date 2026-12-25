@@ -591,6 +591,8 @@
       { idx: 14, letter: 'N', label: 'Примечание', numeric: false, showDelta: false }
     ];
 
+    const EPSILON = 1e-6;
+
     const state = {
       wb1: null,
       wb2: null,
@@ -631,7 +633,8 @@
 
     function cleanFloatNumber(n) {
       if (!Number.isFinite(n)) return n;
-      return Number(n.toPrecision(12));
+      const rounded = Number(n.toPrecision(12));
+      return Math.abs(rounded) < EPSILON ? 0 : rounded;
     }
 
     function cleanFloatString(n) {
@@ -1238,12 +1241,43 @@
 
     async function exportDozayavka(e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
-      if (!state.buffer2 || !state.parsed2) return;
+      if (!state.parsed1 || !state.parsed2 || !state.buffer2) return;
 
-      // Берём только позиции с реальной разницей в столбце G (Количество), исключая нулевые
+      // Группируем по Коду МДМ: считаем число строк и сумму G в в.1 и в.2
+      const mdmStats1 = new Map();
+      state.parsed1.rows.forEach(r => {
+        const st = mdmStats1.get(r.mdm) || { count: 0, sumG: 0 };
+        st.count += 1;
+        const g = parseStrictNumber(r.cells.G);
+        if (g !== null) st.sumG += g;
+        mdmStats1.set(r.mdm, st);
+      });
+
+      const mdmStats2 = new Map();
+      state.parsed2.rows.forEach(r => {
+        const st = mdmStats2.get(r.mdm) || { count: 0, sumG: 0 };
+        st.count += 1;
+        const g = parseStrictNumber(r.cells.G);
+        if (g !== null) st.sumG += g;
+        mdmStats2.set(r.mdm, st);
+      });
+
+      // Коды МДМ с ненулевой суммарной дельтой по G (если count1 !== count2 и суммарная дельта === 0 — полностью пропускаем)
+      const activeMdmSet = new Set();
+      const allMdms = new Set([...mdmStats1.keys(), ...mdmStats2.keys()]);
+      allMdms.forEach(mdm => {
+        const s1 = mdmStats1.get(mdm) || { count: 0, sumG: 0 };
+        const s2 = mdmStats2.get(mdm) || { count: 0, sumG: 0 };
+        const sumDelta = cleanFloatNumber(s2.sumG - s1.sumG);
+        if (sumDelta !== 0) {
+          activeMdmSet.add(mdm);
+        }
+      });
+
       const targetEntries = [];
       state.results.forEach(item => {
         if (item.status !== 'changed' && item.status !== 'added') return;
+        if (!activeMdmSet.has(item.mdm)) return;
 
         const nNew = parseStrictNumber(item.cells.G);
         let finalG = null;
@@ -1318,7 +1352,6 @@
         const wbOut = new ExcelJS.Workbook();
         const wsOut = wbOut.addWorksheet('Лист1');
 
-        // Строго A:N (14 столбцов)
         for (let c = 1; c <= 14; c++) {
           const srcCol = wsSrc.getColumn(c);
           if (srcCol && srcCol.width) wsOut.getColumn(c).width = srcCol.width;
@@ -1345,7 +1378,6 @@
             dstRow.getCell(7).value = entry.finalG;
             dstRow.getCell(13).value = entry.newM;
 
-            // Жёлтую заливку не ставим; при отрицательной дельте красим строку красным
             if (entry.isNegative) {
               for (let c = 1; c <= 14; c++) {
                 const cell = dstRow.getCell(c);
