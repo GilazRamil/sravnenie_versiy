@@ -454,7 +454,6 @@
       <div class="toolbar">
         <button type="button" class="btn-success" id="btnDownloadV2" disabled>Скачать</button>
         <button type="button" class="btn-primary" id="btnDownloadDozayavka" disabled>Дозаявка</button>
-        <button type="button" id="btnCopyChanges" disabled>📋 Скопировать изменения</button>
         <button type="button" id="btnTheme">🌙 Тёмная тема</button>
         <span class="download-status" id="downloadStatus"></span>
       </div>
@@ -870,6 +869,7 @@
       const used2 = new Set();
       const matchMap = new Map();
 
+      // 1. Точное совпадение (Код МДМ + Поз.)
       const byMdmPos1 = new Map();
       list1.forEach((r, i) => {
         const key = `${r.mdm}||${r.pos}`;
@@ -887,6 +887,8 @@
         }
       });
 
+      // 2. Для оставшихся: сопоставляем только при совпадении количества (G),
+      // чтобы новые строки при росте числа строк по МДМ не перехватывали чужие старые позиции с минусом
       const byMdm1 = new Map();
       list1.forEach((r, i) => {
         if (used1.has(i)) return;
@@ -897,10 +899,13 @@
         if (used2.has(j)) return;
         const queue = byMdm1.get(r.mdm);
         if (queue && queue.length) {
-          const i = queue.shift();
-          used1.add(i);
-          used2.add(j);
-          matchMap.set(j, i);
+          const exactGIdx = queue.findIndex(i => strictEqual(list1[i].cells.G, r.cells.G));
+          if (exactGIdx !== -1) {
+            const i = queue.splice(exactGIdx, 1)[0];
+            used1.add(i);
+            used2.add(j);
+            matchMap.set(j, i);
+          }
         }
       });
 
@@ -968,7 +973,6 @@
 
       $('btnDownloadV2').disabled = false;
       $('btnDownloadDozayavka').disabled = false;
-      $('btnCopyChanges').disabled = false;
       $('resultsCard').classList.remove('hidden');
 
       renderStats();
@@ -1243,71 +1247,48 @@
       if (e) { e.preventDefault(); e.stopPropagation(); }
       if (!state.parsed1 || !state.parsed2 || !state.buffer2) return;
 
-      // Группируем по Коду МДМ: считаем число строк и сумму G в в.1 и в.2
-      const mdmStats1 = new Map();
+      // Суммируем количество (G) по каждому Коду МДМ по всей спецификации (без деления по разделам)
+      const mdmMap1 = new Map();
       state.parsed1.rows.forEach(r => {
-        const st = mdmStats1.get(r.mdm) || { count: 0, sumG: 0 };
-        st.count += 1;
+        const st = mdmMap1.get(r.mdm) || { sumG: 0, sample: r };
         const g = parseStrictNumber(r.cells.G);
         if (g !== null) st.sumG += g;
-        mdmStats1.set(r.mdm, st);
+        mdmMap1.set(r.mdm, st);
       });
 
-      const mdmStats2 = new Map();
+      const mdmMap2 = new Map();
       state.parsed2.rows.forEach(r => {
-        const st = mdmStats2.get(r.mdm) || { count: 0, sumG: 0 };
-        st.count += 1;
+        const st = mdmMap2.get(r.mdm) || { sumG: 0, sample: r };
         const g = parseStrictNumber(r.cells.G);
         if (g !== null) st.sumG += g;
-        mdmStats2.set(r.mdm, st);
+        mdmMap2.set(r.mdm, st);
       });
 
-      // Коды МДМ с ненулевой суммарной дельтой по G (если count1 !== count2 и суммарная дельта === 0 — полностью пропускаем)
-      const activeMdmSet = new Set();
-      const allMdms = new Set([...mdmStats1.keys(), ...mdmStats2.keys()]);
+      const entries = [];
+      const allMdms = new Set([...mdmMap1.keys(), ...mdmMap2.keys()]);
       allMdms.forEach(mdm => {
-        const s1 = mdmStats1.get(mdm) || { count: 0, sumG: 0 };
-        const s2 = mdmStats2.get(mdm) || { count: 0, sumG: 0 };
-        const sumDelta = cleanFloatNumber(s2.sumG - s1.sumG);
-        if (sumDelta !== 0) {
-          activeMdmSet.add(mdm);
-        }
-      });
+        const s1 = mdmMap1.get(mdm) || { sumG: 0, sample: null };
+        const s2 = mdmMap2.get(mdm) || { sumG: 0, sample: null };
+        const deltaG = cleanFloatNumber(s2.sumG - s1.sumG);
+        if (deltaG === 0) return;
 
-      const targetEntries = [];
-      state.results.forEach(item => {
-        if (item.status !== 'changed' && item.status !== 'added') return;
-        if (!activeMdmSet.has(item.mdm)) return;
+        // Берём образец строки из в.2 (если нет — из в.1, если позиция полностью удалена)
+        const sampleRow = s2.sample || s1.sample;
+        const fromV2 = Boolean(s2.sample);
+        if (!sampleRow) return;
 
-        const nNew = parseStrictNumber(item.cells.G);
-        let finalG = null;
-
-        if (item.status === 'changed' && item.oldCells) {
-          const nOld = parseStrictNumber(item.oldCells.G);
-          if (nOld !== null && nNew !== null) {
-            const delta = cleanFloatNumber(nNew - nOld);
-            if (delta === 0) return;
-            finalG = delta;
-          } else if (!strictEqual(item.oldCells.G, item.cells.G) && nNew !== null && nNew !== 0) {
-            finalG = nNew;
-          } else {
-            return;
-          }
-        } else {
-          if (nNew === null || nNew === 0) return;
-          finalG = nNew;
-        }
-
-        const newM = recalcMValue(finalG, item.cells.L, item.cells.G, item.cells.M);
-        targetEntries.push({
-          item,
-          finalG,
+        const newM = recalcMValue(deltaG, sampleRow.cells.L, sampleRow.cells.G, sampleRow.cells.M);
+        entries.push({
+          mdm,
+          sampleRow,
+          fromV2,
+          deltaG,
           newM,
-          isNegative: finalG < 0
+          isNegative: deltaG < 0
         });
       });
 
-      if (!targetEntries.length) {
+      if (!entries.length) {
         setDownloadStatus('Нет изменений по количеству (G) для дозаявки');
         showToast('Нет изменений по количеству (G) для дозаявки');
         return;
@@ -1315,52 +1296,43 @@
 
       try {
         setDownloadStatus('Формирование дозаявки...');
-        const wbSrc = new ExcelJS.Workbook();
-        await wbSrc.xlsx.load(state.buffer2.slice(0));
-        const wsSrc = getSheet(wbSrc, $('sheet2').value);
-        if (!wsSrc) {
+        const wbSrc1 = state.wb1;
+        const wbSrc2 = new ExcelJS.Workbook();
+        await wbSrc2.xlsx.load(state.buffer2.slice(0));
+        const wsSrc1 = getSheet(wbSrc1, $('sheet1').value);
+        const wsSrc2 = getSheet(wbSrc2, $('sheet2').value);
+        if (!wsSrc2) {
           showToast('Не найден целевой лист в в.2');
           return;
-        }
-
-        const headerRow = state.parsed2.headerRow;
-        const entryByRow = new Map(targetEntries.map(e => [e.item.rowNum, e]));
-        const mdmIdx = colLetterToIndex($('colMdm2').value);
-
-        const rowsToInclude = new Set();
-        const sectionStack = [];
-        for (let r = headerRow + 1; r <= wsSrc.rowCount; r++) {
-          const row = wsSrc.getRow(r);
-          const mdm = normalizeDisplay(row.getCell(mdmIdx).value);
-          const name = normalizeDisplay(row.getCell(2).value);
-          const pos = normalizeDisplay(row.getCell(1).value);
-
-          if (!mdm) {
-            if (name || pos) {
-              const leadingSpaces = String(unwrapCellValue(row.getCell(2).value) || '').match(/^\s*/)[0].length;
-              while (sectionStack.length && sectionStack[sectionStack.length - 1].indent >= leadingSpaces) {
-                sectionStack.pop();
-              }
-              sectionStack.push({ rowNum: r, indent: leadingSpaces });
-            }
-          } else if (entryByRow.has(r)) {
-            sectionStack.forEach(s => rowsToInclude.add(s.rowNum));
-            rowsToInclude.add(r);
-          }
         }
 
         const wbOut = new ExcelJS.Workbook();
         const wsOut = wbOut.addWorksheet('Лист1');
 
         for (let c = 1; c <= 14; c++) {
-          const srcCol = wsSrc.getColumn(c);
+          const srcCol = wsSrc2.getColumn(c);
           if (srcCol && srcCol.width) wsOut.getColumn(c).width = srcCol.width;
+        }
+
+        // Шапка A:N из в.2
+        const headerRow = state.parsed2.headerRow;
+        const srcHeader = wsSrc2.getRow(headerRow);
+        const dstHeader = wsOut.addRow([]);
+        dstHeader.height = srcHeader.height;
+        for (let c = 1; c <= 14; c++) {
+          const sCell = srcHeader.getCell(c);
+          const dCell = dstHeader.getCell(c);
+          dCell.style = deepCloneStyle(sCell.style);
+          let val = unwrapCellValue(sCell.value);
+          if (typeof val === 'string') val = normalizeText(val);
+          dCell.value = val;
         }
 
         const FILL_NEGATIVE = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFECACA' } };
 
-        const copyRow = (srcRowNum, entry) => {
-          const srcRow = wsSrc.getRow(srcRowNum);
+        entries.forEach(entry => {
+          const srcWs = entry.fromV2 ? wsSrc2 : (wsSrc1 || wsSrc2);
+          const srcRow = srcWs.getRow(entry.sampleRow.rowNum);
           const dstRow = wsOut.addRow([]);
           dstRow.height = srcRow.height;
 
@@ -1374,26 +1346,17 @@
             dCell.value = val;
           }
 
-          if (entry) {
-            dstRow.getCell(7).value = entry.finalG;
-            dstRow.getCell(13).value = entry.newM;
+          dstRow.getCell(7).value = entry.deltaG;
+          dstRow.getCell(13).value = entry.newM;
 
-            if (entry.isNegative) {
-              for (let c = 1; c <= 14; c++) {
-                const cell = dstRow.getCell(c);
-                const cloned = deepCloneStyle(cell.style);
-                cloned.fill = deepCloneStyle(FILL_NEGATIVE);
-                cell.style = cloned;
-              }
+          if (entry.isNegative) {
+            for (let c = 1; c <= 14; c++) {
+              const cell = dstRow.getCell(c);
+              const cloned = deepCloneStyle(cell.style);
+              cloned.fill = deepCloneStyle(FILL_NEGATIVE);
+              cell.style = cloned;
             }
           }
-        };
-
-        copyRow(headerRow, null);
-
-        const sortedRows = Array.from(rowsToInclude).sort((a, b) => a - b);
-        sortedRows.forEach(rNum => {
-          copyRow(rNum, entryByRow.get(rNum) || null);
         });
 
         const outBuffer = await wbOut.xlsx.writeBuffer();
@@ -1404,19 +1367,6 @@
         console.error(err);
         setDownloadStatus('Ошибка при формировании дозаявки');
         showToast('Ошибка при формировании дозаявки');
-      }
-    }
-
-    async function copyChanges(e) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      const showDelta = $('chkShowDelta').checked;
-      const all = [...state.results.filter(r => r.status !== 'same'), ...state.deletedRows];
-      const text = all.map(item => `Поз. ${item.pos} | МДМ ${item.mdm} | ${item.name} — ${getRowDescription(item, showDelta)}`).join('\n');
-      try {
-        await navigator.clipboard.writeText(text || 'Изменений нет');
-        showToast(`Скопировано строк: ${all.length}`);
-      } catch {
-        showToast('Не удалось скопировать в буфер');
       }
     }
 
@@ -1467,7 +1417,6 @@
 
     $('btnDownloadV2').addEventListener('click', exportHighlightedV2);
     $('btnDownloadDozayavka').addEventListener('click', exportDozayavka);
-    $('btnCopyChanges').addEventListener('click', copyChanges);
 
     $('btnTheme').addEventListener('click', () => {
       document.body.classList.toggle('dark');
