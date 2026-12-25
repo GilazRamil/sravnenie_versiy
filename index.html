@@ -20,8 +20,6 @@
       --changed-cell: #ffe066;
       --added-row: #e0f2fe;
       --deleted-row: #fee2e2;
-      --renum-badge: #ede9fe;
-      --renum-text: #5b21b6;
       --input-bg: #f8fafc;
       --header-row: #f1f5f9;
     }
@@ -40,8 +38,6 @@
       --changed-cell: rgba(255, 192, 0, 0.38);
       --added-row: rgba(56, 189, 248, 0.18);
       --deleted-row: rgba(248, 113, 113, 0.18);
-      --renum-badge: rgba(139, 92, 246, 0.25);
-      --renum-text: #ddd6fe;
       --input-bg: #0f172a;
       --header-row: #0f172a;
     }
@@ -130,15 +126,6 @@
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
-    }
-    button.btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-    button.btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-      color: #fff;
     }
     button.btn-success {
       background: #059669;
@@ -276,12 +263,12 @@
 
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 14px;
     }
     @media (max-width: 960px) {
-      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .stat-card {
       border: 1px solid var(--border);
@@ -353,7 +340,6 @@
       color: #fff;
     }
 
-    /* Без внутреннего вертикального скролла — только горизонтальный */
     .table-wrap {
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -403,7 +389,6 @@
     .tag-added { background: #bae6fd; color: #0c4a6e; }
     .tag-deleted { background: #fecaca; color: #7f1d1d; }
     .tag-same { background: var(--input-bg); color: var(--muted); border: 1px solid var(--border); }
-    .tag-renum { background: var(--renum-badge); color: var(--renum-text); margin-left: 4px; }
 
     .download-status {
       font-size: 12px;
@@ -446,14 +431,12 @@
         <div class="app-icon">⇄</div>
         <div class="app-title">
           <h1>Сравнение версий спецификации: в.1 ↔ в.2</h1>
-          <p>Сопоставление по Код МДМ (столбец D) с учётом дубликатов и перенумерации • Строгое сравнение G–N • Все вычисления локально в браузере</p>
+          <p>Сопоставление по Код МДМ с учётом дубликатов • Строгое сравнение • Все вычисления локально в браузере</p>
         </div>
       </div>
 
       <div class="toolbar">
-        <button type="button" class="btn-success" id="btnDownloadV2" disabled>⬇ Скачать в.2 с подсветкой (.xlsx)</button>
-        <button type="button" id="btnDownloadSummary" disabled>📊 Сводный отчёт (.xlsx)</button>
-        <button type="button" id="btnDownloadCsv" disabled>📄 Экспорт CSV</button>
+        <button type="button" class="btn-success" id="btnDownloadV2" disabled>Скачать</button>
         <button type="button" id="btnCopyChanges" disabled>📋 Скопировать изменения</button>
         <button type="button" id="btnTheme">🌙 Тёмная тема</button>
         <span class="download-status" id="downloadStatus"></span>
@@ -534,7 +517,6 @@
         <button type="button" class="tab-btn" data-tab="changed">Изменено</button>
         <button type="button" class="tab-btn" data-tab="added">Добавлено</button>
         <button type="button" class="tab-btn" data-tab="deleted">Удалено</button>
-        <button type="button" class="tab-btn" data-tab="renumbered">Перенумеровано</button>
       </div>
 
       <div class="filters-bar">
@@ -545,7 +527,7 @@
         </label>
         <label class="check-label">
           <input type="checkbox" id="chkShowDelta" checked />
-          Показать дельту для чисел (G, M)
+          Показать дельту для чисел (Количество, Кол-во с Кпер.)
         </label>
         <span class="badge" id="shownCount">Показано: 0</span>
       </div>
@@ -556,17 +538,17 @@
             <tr>
               <th>Статус</th>
               <th>Поз.</th>
-              <th>Наименование (B)</th>
-              <th>Код МДМ (D)</th>
-              <th>G: Кол-во</th>
-              <th>H: Масса 1 ед.</th>
-              <th>I: Наим. кода заказа</th>
-              <th>J: Код ресурса (ФГИС)</th>
-              <th>K: Ед. изм. (ФГИС)</th>
-              <th>L: Коэф. перевода</th>
-              <th>M: Кол-во с Кпер.</th>
-              <th>N: Примечание</th>
-              <th>O: Изменения (в.1 → в.2)</th>
+              <th>Наименование</th>
+              <th>Код МДМ</th>
+              <th>Кол-во</th>
+              <th>Масса 1 ед.</th>
+              <th>Наим. кода заказа</th>
+              <th>Код ресурса (ФГИС)</th>
+              <th>Ед. изм. (ФГИС)</th>
+              <th>Коэф. перевода</th>
+              <th>Кол-во с Кпер.</th>
+              <th>Примечание</th>
+              <th>Изменения (в.1 → в.2)</th>
             </tr>
           </thead>
           <tbody id="diffBody"></tbody>
@@ -582,7 +564,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // showDelta: false для L (Коэф. Перевода), чтобы не показывать (±дельта)
     const COMPARE_COLS = [
       { idx: 7, letter: 'G', label: 'Количество', numeric: true, showDelta: true },
       { idx: 8, letter: 'H', label: 'Масса 1 ед., кг.', numeric: false, showDelta: false },
@@ -632,6 +613,19 @@
       return idx;
     }
 
+    function cleanFloatString(n) {
+      if (!Number.isFinite(n)) return String(n);
+      const rounded = Number(n.toPrecision(12));
+      let s = String(rounded);
+      if (s.includes('e') || s.includes('E')) {
+        s = s.replace(/(\.\d*?[1-9])0+(e[+-]?\d+)$/i, '$1$2')
+             .replace(/\.0+(e[+-]?\d+)$/i, '$1');
+      } else if (s.includes('.')) {
+        s = s.replace(/\.?0+$/, '');
+      }
+      return s === '-0' ? '0' : s;
+    }
+
     function unwrapCellValue(val) {
       if (val === null || val === undefined) return '';
       if (typeof val === 'object') {
@@ -659,8 +653,7 @@
       const v = unwrapCellValue(raw);
       if (v === null || v === undefined) return '';
       if (typeof v === 'number') {
-        if (!Number.isFinite(v)) return String(v);
-        return String(v);
+        return cleanFloatString(v);
       }
       return String(v).trim();
     }
@@ -674,7 +667,15 @@
     }
 
     function strictEqual(aRaw, bRaw) {
-      return normalizeDisplay(aRaw) === normalizeDisplay(bRaw);
+      const a = normalizeDisplay(aRaw);
+      const b = normalizeDisplay(bRaw);
+      if (a === b) return true;
+      const na = parseStrictNumber(a);
+      const nb = parseStrictNumber(b);
+      if (na !== null && nb !== null) {
+        return cleanFloatString(na) === cleanFloatString(nb);
+      }
+      return false;
     }
 
     function formatDelta(aRaw, bRaw) {
@@ -683,7 +684,8 @@
       if (na === null || nb === null) return '';
       const diff = Number((nb - na).toPrecision(12));
       if (diff === 0) return '';
-      return diff > 0 ? `+${diff}` : `${diff}`;
+      const formatted = cleanFloatString(Math.abs(diff));
+      return diff > 0 ? `+${formatted}` : `-${formatted}`;
     }
 
     function getSheet(wb, name) {
@@ -817,11 +819,8 @@
       renderPreview(`preview${num}`, parsed);
     }
 
-    function buildDiffText(diffs, showDelta, renumbered, oldPos, newPos) {
+    function buildDiffText(diffs, showDelta) {
       const parts = [];
-      if (renumbered) {
-        parts.push(`Перенумерация поз.: ${oldPos} → ${newPos}`);
-      }
       diffs.forEach(d => {
         const deltaStr = (showDelta && d.showDelta && d.delta) ? ` (${d.delta})` : '';
         const oldVal = d.oldVal === '' ? 'пусто' : d.oldVal;
@@ -840,7 +839,6 @@
       const used2 = new Set();
       const matchMap = new Map();
 
-      // Проход 1: точная пара Код МДМ + Поз. (по порядку вхождения)
       const byMdmPos1 = new Map();
       list1.forEach((r, i) => {
         const key = `${r.mdm}||${r.pos}`;
@@ -858,7 +856,6 @@
         }
       });
 
-      // Проход 2: оставшиеся по Код МДМ (по порядку вхождения — покрывает перенумерацию)
       const byMdm1 = new Map();
       list1.forEach((r, i) => {
         if (used1.has(i)) return;
@@ -881,14 +878,11 @@
         if (!matchMap.has(j)) {
           results.push({
             status: 'added',
-            renumbered: false,
             rowNum: r2.rowNum,
             pos: r2.pos,
-            oldPos: '',
             name: r2.name,
             mdm: r2.mdm,
             cells: r2.cells,
-            oldCells: null,
             diffs: []
           });
           return;
@@ -909,17 +903,13 @@
             });
           }
         });
-        const renumbered = r1.pos !== r2.pos;
         results.push({
           status: diffs.length > 0 ? 'changed' : 'same',
-          renumbered,
           rowNum: r2.rowNum,
           pos: r2.pos,
-          oldPos: r1.pos,
           name: r2.name,
           mdm: r2.mdm,
           cells: r2.cells,
-          oldCells: r1.cells,
           diffs
         });
       });
@@ -929,14 +919,11 @@
         if (!used1.has(i)) {
           deletedRows.push({
             status: 'deleted',
-            renumbered: false,
             rowNum: r1.rowNum,
             pos: r1.pos,
-            oldPos: r1.pos,
             name: r1.name,
             mdm: r1.mdm,
             cells: r1.cells,
-            oldCells: r1.cells,
             diffs: []
           });
         }
@@ -946,8 +933,6 @@
       state.deletedRows = deletedRows;
 
       $('btnDownloadV2').disabled = false;
-      $('btnDownloadSummary').disabled = false;
-      $('btnDownloadCsv').disabled = false;
       $('btnCopyChanges').disabled = false;
       $('resultsCard').classList.remove('hidden');
 
@@ -961,15 +946,13 @@
       const changed = state.results.filter(r => r.status === 'changed').length;
       const added = state.results.filter(r => r.status === 'added').length;
       const deleted = state.deletedRows.length;
-      const renumbered = state.results.filter(r => r.renumbered).length;
       const same = state.results.filter(r => r.status === 'same').length;
 
       const items = [
         { tab: 'all', label: 'Всего в в.2', val: total },
-        { tab: 'changed', label: 'Изменено (G–N)', val: changed },
+        { tab: 'changed', label: 'Изменено', val: changed },
         { tab: 'added', label: 'Добавлено в в.2', val: added },
         { tab: 'deleted', label: 'Удалено из в.1', val: deleted },
-        { tab: 'renumbered', label: 'Перенумеровано', val: renumbered },
         { tab: 'all_same', label: 'Без изменений', val: same }
       ];
 
@@ -1001,7 +984,7 @@
     function getRowDescription(item, showDelta) {
       if (item.status === 'added') return 'Новая позиция (добавлена в в.2)';
       if (item.status === 'deleted') return 'Удалена в в.2';
-      return buildDiffText(item.diffs, showDelta, item.renumbered, item.oldPos, item.pos);
+      return buildDiffText(item.diffs, showDelta);
     }
 
     function renderTable() {
@@ -1014,11 +997,10 @@
       if (state.activeTab === 'deleted') source = state.deletedRows;
       else if (state.activeTab === 'changed') source = state.results.filter(r => r.status === 'changed');
       else if (state.activeTab === 'added') source = state.results.filter(r => r.status === 'added');
-      else if (state.activeTab === 'renumbered') source = state.results.filter(r => r.renumbered);
       else source = state.results;
 
       const filtered = source.filter(item => {
-        if (hideSame && item.status === 'same' && !item.renumbered) return false;
+        if (hideSame && item.status === 'same') return false;
         if (!query) return true;
         const desc = getRowDescription(item, showDelta);
         const hay = `${item.pos} ${item.mdm} ${item.name} ${desc}`.toLowerCase();
@@ -1038,13 +1020,12 @@
         else if (item.status === 'added') statusTag = '<span class="tag tag-added">Добавлено</span>';
         else if (item.status === 'deleted') statusTag = '<span class="tag tag-deleted">Удалено</span>';
         else statusTag = '<span class="tag tag-same">Без изменений</span>';
-        if (item.renumbered) statusTag += '<span class="tag tag-renum">Перенум.</span>';
 
         const desc = getRowDescription(item, showDelta);
 
         let html = `
           <td>${statusTag}</td>
-          <td>${item.renumbered ? `<span class="old-val">${escapeHtml(item.oldPos)}</span>` : ''}${escapeHtml(item.pos)}</td>
+          <td>${escapeHtml(item.pos)}</td>
           <td>${escapeHtml(item.name)}</td>
           <td><b>${escapeHtml(item.mdm)}</b></td>
         `;
@@ -1077,33 +1058,21 @@
       }
     }
 
-    // Безопасное скачивание без закрытия/перезагрузки страницы
-    function safeDownloadBlob(blob, filename) {
-      try {
-        if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
-          window.navigator.msSaveOrOpenBlob(blob, filename);
-          setDownloadStatus(`Сохранено: ${filename}`);
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.rel = 'noopener';
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        const evt = new MouseEvent('click', { view: window, bubbles: false, cancelable: true });
-        a.dispatchEvent(evt);
-        setTimeout(() => {
-          if (a.parentNode) a.parentNode.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 5000);
-        setDownloadStatus(`Файл готов: ${filename}`);
-      } catch (err) {
-        console.error(err);
-        setDownloadStatus('Браузер заблокировал скачивание файла');
-        showToast('Не удалось сохранить файл (проверьте настройки браузера)');
-      }
+    function triggerImmediateDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 60000);
+      setDownloadStatus(`Скачано: ${filename}`);
+      showToast('Файл скачан');
     }
 
     function addDetailSheet(wb, title, items, fillArgb) {
@@ -1113,9 +1082,9 @@
       const ws = wb.addWorksheet(title);
       const headers = [
         'Поз.', 'Наименование', 'Код МДМ',
-        'G: Количество', 'H: Масса 1 ед., кг.', 'I: Наименование кода заказа',
-        'J: Код ресурса (ФГИС)', 'K: Ед. измерения (ФГИС)',
-        'L: Коэф. Перевода', 'M: Кол-во с Кпер.', 'N: Примечание',
+        'Количество', 'Масса 1 ед., кг.', 'Наименование кода заказа',
+        'Код ресурса (ФГИС)', 'Ед. измерения (ФГИС)',
+        'Коэф. Перевода', 'Кол-во с Кпер.', 'Примечание',
         'Комментарий'
       ];
       const hRow = ws.addRow(headers);
@@ -1207,7 +1176,6 @@
           }
         });
 
-        // Добавляем отдельные вкладки «Добавлено» и «Удалено»
         const addedItems = state.results.filter(r => r.status === 'added');
         addDetailSheet(wb, 'Добавлено', addedItems, 'FFBDD7EE');
         addDetailSheet(wb, 'Удалено', state.deletedRows, 'FFFECACA');
@@ -1215,8 +1183,7 @@
         const outBuffer = await wb.xlsx.writeBuffer();
         const blob = new Blob([outBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const baseName = state.fileName2.replace(/\.xlsx$/i, '') || 'в.2';
-        safeDownloadBlob(blob, `${baseName}_с_подсветкой.xlsx`);
-        showToast('Файл в.2 с подсветкой и вкладками скачан');
+        triggerImmediateDownload(blob, `${baseName}_с_подсветкой.xlsx`);
       } catch (err) {
         console.error(err);
         setDownloadStatus('Ошибка при формировании в.2.xlsx');
@@ -1224,61 +1191,10 @@
       }
     }
 
-    async function exportSummary(e) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      const wb = new ExcelJS.Workbook();
-      const showDelta = $('chkShowDelta').checked;
-
-      const addSheet = (title, items) => {
-        const ws = wb.addWorksheet(title);
-        ws.addRow(['Статус', 'Поз.', 'Наименование', 'Код МДМ', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'Изменения (в.1 → в.2)']);
-        ws.getRow(1).font = { bold: true };
-        items.forEach(item => {
-          const st = item.status === 'changed' ? 'Изменено'
-            : item.status === 'added' ? 'Добавлено'
-              : item.status === 'deleted' ? 'Удалено' : 'Без изменений';
-          ws.addRow([
-            st, item.pos, item.name, item.mdm,
-            ...COMPARE_COLS.map(c => item.cells[c.letter]),
-            getRowDescription(item, showDelta)
-          ]);
-        });
-        ws.columns.forEach((col, i) => {
-          col.width = i === 12 ? 55 : i === 2 ? 36 : 16;
-        });
-      };
-
-      addSheet('Изменённые', state.results.filter(r => r.status === 'changed'));
-      addSheet('Добавленные', state.results.filter(r => r.status === 'added'));
-      addSheet('Удалённые', state.deletedRows);
-
-      const outBuffer = await wb.xlsx.writeBuffer();
-      const blob = new Blob([outBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      safeDownloadBlob(blob, 'Сводка_изменений_в1_в2.xlsx');
-      showToast('Сводный отчёт скачан');
-    }
-
-    function exportCsv(e) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      const showDelta = $('chkShowDelta').checked;
-      const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
-      const header = ['Статус', 'Поз.', 'Наименование', 'Код МДМ', 'Изменения (в.1 → в.2)'].map(esc).join(';');
-      const all = [...state.results.filter(r => r.status !== 'same' || r.renumbered), ...state.deletedRows];
-      const lines = all.map(item => {
-        const st = item.status === 'changed' ? 'Изменено'
-          : item.status === 'added' ? 'Добавлено'
-            : item.status === 'deleted' ? 'Удалено' : 'Перенумеровано';
-        return [st, item.pos, item.name, item.mdm, getRowDescription(item, showDelta)].map(esc).join(';');
-      });
-      const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
-      safeDownloadBlob(blob, 'Изменения_в1_в2.csv');
-      showToast('CSV файл скачан');
-    }
-
     async function copyChanges(e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
       const showDelta = $('chkShowDelta').checked;
-      const all = [...state.results.filter(r => r.status !== 'same' || r.renumbered), ...state.deletedRows];
+      const all = [...state.results.filter(r => r.status !== 'same'), ...state.deletedRows];
       const text = all.map(item => `Поз. ${item.pos} | МДМ ${item.mdm} | ${item.name} — ${getRowDescription(item, showDelta)}`).join('\n');
       try {
         await navigator.clipboard.writeText(text || 'Изменений нет');
@@ -1288,7 +1204,6 @@
       }
     }
 
-    // Привязка событий
     [1, 2].forEach(num => {
       const drop = $(`drop${num}`);
       const card = $(`card${num}`);
@@ -1335,8 +1250,6 @@
     $('chkShowDelta').addEventListener('change', renderTable);
 
     $('btnDownloadV2').addEventListener('click', exportHighlightedV2);
-    $('btnDownloadSummary').addEventListener('click', exportSummary);
-    $('btnDownloadCsv').addEventListener('click', exportCsv);
     $('btnCopyChanges').addEventListener('click', copyChanges);
 
     $('btnTheme').addEventListener('click', () => {
